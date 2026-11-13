@@ -1,0 +1,10 @@
+# Review archive and local R session state.
+spir_code.zip
+.Rhistory
+.RData
+.Ruserdata
+
+# Restricted/derived inputs and generated analysis outputs are not public code.
+Data/
+Tables/
+Figures/

@@ -1,66 +1,51 @@
 # LASI Pollution-Spirometry Analysis Code
 
-This folder contains the R scripts used to prepare data, run the main analyses, generate sensitivity analyses, and create figures/tables for the LASI Pollution-Spirometry paper. Each script defines generic file paths at the top; update those `PATH/TO/...` placeholders before running the code.
+R code for the reviewer-updated LASI pollution–spirometry analyses. 
 
-## Run Order
+This repository distributes code only. Restricted LASI, spirometry, pollution, and geographic inputs, derived participant datasets, and generated outputs must be supplied or generated locally.
 
-1. `010_data_prep.R`
-2. `011_1table 1.R`
-3. `020_Main_Analysis.R`
-4. `021_Main_Analysis_pctpred.R`
-5. `030_spline_regression.R`
-6. `031_spline_regression_df5.R`
-7. `040_linear_regression_effect_modifiers.R`
-8. `050_Spatial_Sensitivity.R`
-9. `060_other_pollutant_sensitivity.R`
-10. `070_pollution_map_of_India.R`
+## Configuration and packages
 
-Most scripts after `010_data_prep.R` load the prepared analysis dataset saved as `Data/spiro_pollution_with_weights.rda`.
+Run scripts from the repository root, each in a fresh R session. Scripts clear the workspace at startup. Set the two generic roots in `config.R`:
 
-## Script Descriptions
+```r
+data_dir <- "PATH/TO/INPUT_DATA"
+output_dir <- "PATH/TO/OUTPUT"
+```
 
-### `010_data_prep.R`
+All input and output filenames are defined in the `input_files` and `output_files` lists in `config.R`. Scripts reference those named entries; no script embeds a local directory layout. By default, input files are directly under `data_dir`; edit individual entries in `config.R` if your authorized inputs are stored elsewhere. `file.path()` joins paths, so trailing slashes are optional. Required derived-output directories are created under `output_dir`. Unedited placeholders deliberately stop execution.
 
-Prepares the analytic dataset. This script loads Harmonized LASI data, LASI household data, environmental exposome data, and spirometry data; constructs PM2.5 and NO2 exposure averages; merges all input sources; creates analysis variables and survey-weighted IQR-scaled pollutant variables; adds climate zone classifications; and saves `Data/spiro_pollution_with_weights.rda` for downstream scripts.
+Selected scripts use `data.table`, `haven`, `lubridate`, `readr`, `DescTools`, `survey`, `parameters`, `ggplot2`, `patchwork`, `ggh4x`, `gtsummary`, `writexl`, `mice`, `mitools`, `rspiro`, `splines`, `cowplot`, `effects`, `grid`, `sf`, `terra`, and `ggrepel`. 
 
-### `011_1table 1.R`
+## Run order
 
-Creates the descriptive Table 1 output. This script loads the prepared analysis dataset, applies survey weights, creates median-split PM2.5 and NO2 groups, summarizes participant characteristics and spirometry outcomes, and exports the table.
+The numbering follows the supplied reviewer scripts.
 
-### `020_Main_Analysis.R`
+| Script | Purpose / principal output |
+| --- | --- |
+| `010_data_prep.R` | Merge inputs; derive exposures, covariates, household IDs, and complete-case flag. Save `Data/spiro_pollution_with_weights_no_1month_before_pm25.rda`. |
+| `011_data_prep_add_pm25_1_month.R` | Add calendar-month-before-interview PM2.5; save `Data/spiro_pollution_with_weights.rda`. |
+| `020_Table1.R` | Descriptive table by median PM2.5, NO2, and ozone; export `Tables/weighted_descriptive_stats.xlsx`. |
+| `030_Main_Analysis.R` | Fully adjusted single-pollutant models for FEV1, FVC, FEV1/FVC, and airflow obstruction; `Figures/Basic Plots/Main_Analysis_original.pdf`. |
+| `031_Main_Analysis_pm25_1m.R` | Compare long-term PM2.5 models with/without previous-month PM2.5 adjustment on a common sample. |
+| `032_Main_Analysis_MICE.R` | Imputation sensitivity, diagnostic plots, and comparison with complete-case results. |
+| `033_Main_Analysis_Univariate.R` | Compare unadjusted and fully adjusted models on the complete-case sample. |
+| `034_Main_Analysis_Spatial_Sensitivity.R` | Compare state, climate zone, 10-term spatial, and 15-term spatial adjustment. |
+| `035_Main_Analysis_pctpred.R` | GLI Global percent-predicted and lower-limit-of-normal outcome sensitivity. |
+| `036_Main_Analysis_Exclude_Movers.R` | Compare primary models with the reviewer-specified exclusion of moving codes 0–9. |
+| `040_spline_regression.R` | Three-df exposure-response curves and exposure histograms; `Figures/Spline Plots/spline_exposure_response_df3.pdf`. |
+| `041_spline_regression_df5.R` | Five-df spline sensitivity; `Figures/Spline Plots/spline_exposure_response_df5.pdf`. |
+| `050_effect_modification.R` | Stratified associations and exposure-by-modifier Wald tests; figure and `Tables/effect_modification_pvalues.csv`. |
+| `070_pollution_map_of_India.R` | 2016 PM2.5, NO2, and ozone maps; `Figures/fullpanel_map_ozone.png`. |
 
-Runs the main survey-weighted regression analyses using observed spirometry outcomes. This script estimates associations between IQR-scaled 10-year PM2.5 and NO2 exposure and FEV1, FVC, FEV1/FVC, and airflow obstruction, then exports the four-panel main-analysis coefficient figure.
+Run both preparation scripts before downstream analyses. After preparation, analysis scripts are independent. Mapping uses geographic inputs directly and does not load the prepared participant dataset. The intermediate and final preparation filenames differ intentionally; downstream analyses load the final filename.
 
-### `021_Main_Analysis_pctpred.R`
+## Input requirements
 
-Runs the main analysis using GLI Global percent-predicted and lower-limit-of-normal spirometry outcomes. This script creates percent-predicted FEV1, FVC, FEV1/FVC, and airflow obstruction outcomes, fits survey-weighted models analogous to the main analysis, and exports a figure.
-
-### `030_spline_regression.R`
-
-Fits spline-based exposure-response models using 3 degrees of freedom. This script models nonlinear associations for PM2.5 and NO2 across the main spirometry outcomes, combines spline curves with exposure histograms, and exports the figure.
-
-### `031_spline_regression_df5.R`
-
-Repeats the spline exposure-response analysis using 5 degrees of freedom as a sensitivity analysis. This script uses the same overall structure as `030_spline_regression.R` and exports the figure.
-
-### `040_linear_regression_effect_modifiers.R`
-
-Evaluates effect modification in the main linear regression framework. This script estimates interaction p-values and stratum-specific pollutant coefficients by rurality, gender, housing material, age category, and smoking status, then exports the effect modification figure and table.
-
-### `050_Spatial_Sensitivity.R`
-
-Runs spatial adjustment sensitivity analyses. This script compares the main state-adjusted models with alternate spatial control specifications using climate zone, 10 spatial spline terms, and 15 spatial spline terms, then exports the figure.
-
-### `060_other_pollutant_sensitivity.R`
-
-Runs two-pollutant sensitivity analyses and visualizes the joint PM2.5-NO2 response surface. This script fits models with spline interactions between PM2.5 and NO2, creates density-masked prediction grids, saves intermediate prediction objects in `Data/For Graphs/`, and exports combined marginal-effect figures.
-
-### `070_pollution_map_of_India.R`
-
-Creates pollutant maps for India. This script loads India state shapefiles and PM2.5/NO2 raster data, prepares state label positions, creates 2016 PM2.5 and NO2 map panels, and exports the figure.
-
-## Notes
-
-- The scripts use survey weights where appropriate through the `survey` package.
-- File paths are intentionally generic for dissemination. Replace `lasi_dir`, `paper_dir`, and any derived directories with local paths before running.
-- Output directories should exist before running scripts that save figures, tables, or intermediate prediction files.
+- Harmonized LASI input: `input_files$harmonized_lasi`. 
+- Raw LASI household and individual background inputs: household cooking fuel and individual `dm016` moving information, configured as `input_files$lasi_household` and `input_files$lasi_background`.
+- Supplied exposure summaries: `input_files$exposure_summaries`. Preparation uses `pm25_monthly_{1,5,10}yr`, `no2_1000m_{1,5,10}yr`, and `ozone_{1,5,10}yr`. 
+- Spatial basis input: `input_files$spatial_basis`, from which preparation selects `spatialbasis` columns.
+- Spirometry input: `input_files$spirometry`, including spirometry outcomes and `combined_weight`.
+- Monthly PM2.5 input: `input_files$monthly_pm25`, with unique character `ID` and `PM2.5_YYYYMM` columns. January interviews select December of the previous year. Missing monthly linkage is retained as missing lagged PM2.5, so it does not remove participants from other analyses. Both models in the lag-adjustment comparison use the same participants with observed lagged PM2.5.
+- Map inputs: `input_files$india_states` and companion shapefile components, plus `input_files$map_pm25`, `input_files$map_no2`, and `input_files$map_ozone`. The maps use `terra`, crop/mask all three pollutants to the state geometry, and resample NO2 to the PM2.5 grid using bilinear interpolation.
